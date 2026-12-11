@@ -1,0 +1,29 @@
+import Link from 'next/link'
+import { Icon } from './Icon'
+
+type Props = {
+  link?: { label?: string | null; url?: string | null } | null
+  variant?: 'primary' | 'light' | 'outline'
+  arrow?: boolean
+}
+
+export function Button({ link, variant = 'primary', arrow }: Props) {
+  if (!link?.label || !link.url) return null
+  const external = /^https?:\/\//.test(link.url)
+  const className = `btn btn--${variant}`
+  const content = (
+    <>
+      {arrow && <Icon name="arrow" className="btn__icon" />}
+      <span>{link.label}</span>
+    </>
+  )
+  return external ? (
+    <a href={link.url} className={className} target="_blank" rel="noopener noreferrer">
+      {content}
+    </a>
+  ) : (
+    <Link href={link.url} className={className}>
+      {content}
+    </Link>
+  )
+}

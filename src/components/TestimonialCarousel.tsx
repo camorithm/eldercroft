@@ -14,12 +14,10 @@ export function TestimonialCarousel({ items }: { items: Item[] }) {
     const el = track.current
     if (!el) return
     const update = () => {
-      const perView = Math.max(
-        1,
-        Math.round(el.clientWidth / (el.firstElementChild?.clientWidth || el.clientWidth)),
-      )
+      const slide = el.firstElementChild as HTMLElement | null
+      const slideWidth = slide?.offsetWidth || el.clientWidth
+      const perView = Math.max(1, Math.round(el.clientWidth / slideWidth))
       setPages(Math.max(1, items.length - perView + 1))
-      const slideWidth = (el.firstElementChild as HTMLElement | null)?.offsetWidth || el.clientWidth
       setActive(Math.round(el.scrollLeft / slideWidth))
     }
     update()
@@ -47,8 +45,15 @@ export function TestimonialCarousel({ items }: { items: Item[] }) {
       <div className="carousel__track" ref={track}>
         {items.map((item, i) => (
           <figure className="testimonial" key={i} role="group" aria-roledescription="slide">
-            <blockquote>{item.quote}</blockquote>
-            {item.author && <figcaption>{item.author}</figcaption>}
+            <blockquote>&ldquo;{item.quote}&rdquo;</blockquote>
+            {item.author && (
+              <figcaption>
+                <span className="testimonial__avatar" aria-hidden="true">
+                  {item.author.charAt(0)}
+                </span>
+                {item.author}
+              </figcaption>
+            )}
           </figure>
         ))}
       </div>

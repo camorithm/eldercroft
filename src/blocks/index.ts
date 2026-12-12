@@ -6,14 +6,37 @@ export const HeroBlock: Block = {
   interfaceName: 'HeroBlock',
   labels: { singular: 'Hero', plural: 'Heroes' },
   fields: [
+    { name: 'eyebrow', type: 'text', admin: { description: 'Small label above the heading.' } },
     { name: 'heading', type: 'text', required: true },
     { name: 'text', type: 'textarea' },
-    linkGroup('button'),
     {
-      name: 'backgroundImage',
+      type: 'row',
+      fields: [linkGroup('button', 'Main button'), linkGroup('secondaryButton', 'Second button')],
+    },
+    {
+      name: 'image',
       type: 'upload',
       relationTo: 'media',
-      admin: { description: 'Optional. Shown behind the heading with a dark overlay.' },
+      admin: {
+        description:
+          'With an image the hero is a large two-column layout (homepage); without, a compact page banner.',
+      },
+    },
+    {
+      name: 'highlights',
+      type: 'array',
+      labels: { singular: 'Highlight', plural: 'Highlights' },
+      admin: { description: 'Short trust points shown under the buttons.' },
+      fields: [{ name: 'text', type: 'text', required: true }],
+    },
+    {
+      name: 'quote',
+      type: 'group',
+      admin: { description: 'Optional testimonial card shown over the image.' },
+      fields: [
+        { name: 'text', type: 'textarea' },
+        { name: 'author', type: 'text' },
+      ],
     },
   ],
 }
@@ -37,6 +60,13 @@ export const MediaContentBlock: Block = {
     { name: 'eyebrow', type: 'text', admin: { description: 'Small label above the heading.' } },
     { name: 'heading', type: 'text', required: true },
     { name: 'content', type: 'richText' },
+    {
+      name: 'points',
+      type: 'array',
+      labels: { singular: 'Point', plural: 'Points' },
+      admin: { description: 'Optional checklist under the text.' },
+      fields: [{ name: 'text', type: 'text', required: true }],
+    },
     linkGroup('button'),
     { name: 'image', type: 'upload', relationTo: 'media' },
     {
@@ -109,6 +139,25 @@ export const QuoteBlock: Block = {
     { name: 'heading', type: 'text' },
     { name: 'quote', type: 'textarea', required: true },
     { name: 'author', type: 'text' },
+    { name: 'role', type: 'text', admin: { description: 'e.g. Registered Manager' } },
+    { name: 'image', type: 'upload', relationTo: 'media' },
+  ],
+}
+
+export const CTABlock: Block = {
+  slug: 'cta',
+  interfaceName: 'CTABlock',
+  labels: { singular: 'Call to action', plural: 'Calls to action' },
+  fields: [
+    { name: 'heading', type: 'text', required: true },
+    { name: 'text', type: 'textarea' },
+    linkGroup('button'),
+    {
+      name: 'showPhone',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: { description: 'Show the phone number from Site settings next to the button.' },
+    },
   ],
 }
 
@@ -145,6 +194,7 @@ export const pageBlocks = [
   TestimonialsBlock,
   ContactBlock,
   QuoteBlock,
+  CTABlock,
   FAQBlock,
   ContentBlock,
 ]

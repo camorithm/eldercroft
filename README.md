@@ -29,19 +29,23 @@ In development Payload pushes schema changes to the database automatically.
 
 ### Images
 
-The original WordPress images couldn't be downloaded during the migration. Either upload them
-in the admin (Media), or save them into `src/seed/images/` with these names and re-run
-`pnpm seed`:
+`pnpm seed` loads the photos in `src/seed/images/`. They are **CC0 placeholder stock photos**
+(see `src/seed/images/CREDITS.md`), not photos of Eldercroft, its residents or staff, and should
+be replaced with real photography in Admin → Media. Re-running the seed is safe: it updates the
+Home and Contact pages and the globals, and never overwrites the Amenities / Why choose
+Eldercroft? / About us pages once they exist.
 
-| File                    | Original URL                                   | Used for                        |
-| ----------------------- | ---------------------------------------------- | ------------------------------- |
-| `eldercroft.png`        | `/wp-content/uploads/2023/03/eldercroft.png`   | Header logo                     |
-| `icon.png`              | `/wp-content/uploads/2023/03/icon.png`         | Favicon                         |
-| `high-quality-care.png` | `/wp-content/uploads/2023/06/2.png`            | "High quality care" + Westcliff |
-| `dementia-care.png`     | `/wp-content/uploads/2025/03/image-1-1.png`    | "Dementia care home"            |
+## SEO
 
-The seed is safe to re-run: it updates the Home and Contact pages and the globals, and never
-overwrites the Amenities / Why choose Eldercroft? / About us pages once they exist.
+- Per-page SEO title, description and share image (Pages → SEO tab). Without a share image the
+  page's hero photo is used, or a branded image is generated at `/og`.
+- schema.org JSON-LD on every page: `NursingHome` (name, address, phone, area served, CQC and
+  LinkedIn links), `WebSite`, `WebPage`, `BreadcrumbList`, and `FAQPage` wherever a FAQs block is
+  used. Business details live in **Site settings → Business details**; add the postcode,
+  email, map coordinates and visiting hours there to strengthen local search.
+- `/sitemap.xml` (published pages only) and `/robots.txt` are generated automatically.
+- Canonical URLs, Open Graph / Twitter cards, `en-GB` language and Google Search Console
+  verification (Site settings → Analytics).
 
 ## Database changes (migrations)
 

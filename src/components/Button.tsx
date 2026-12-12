@@ -3,7 +3,7 @@ import { Icon } from './Icon'
 
 type Props = {
   link?: { label?: string | null; url?: string | null } | null
-  variant?: 'primary' | 'light' | 'outline'
+  variant?: 'primary' | 'light' | 'outline' | 'text'
   arrow?: boolean
 }
 
@@ -13,8 +13,8 @@ export function Button({ link, variant = 'primary', arrow }: Props) {
   const className = `btn btn--${variant}`
   const content = (
     <>
-      {arrow && <Icon name="arrow" className="btn__icon" />}
       <span>{link.label}</span>
+      {arrow && <Icon name="arrow" className="btn__icon" />}
     </>
   )
   return external ? (

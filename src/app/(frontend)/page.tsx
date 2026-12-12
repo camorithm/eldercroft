@@ -1,25 +1,25 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Blocks } from '@/components/blocks'
-import { getPageBySlug } from '@/lib/data'
+import { JsonLd } from '@/components/JsonLd'
+import { getGlobals, getPageBySlug } from '@/lib/data'
+import { buildPageMetadata, pageDescription } from '@/lib/metadata'
+import { pageSchema } from '@/lib/schema'
 
 export const revalidate = 300
 
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getPageBySlug('home')
-  if (!page) return {}
-  const image = page.meta?.image && typeof page.meta.image === 'object' ? page.meta.image.url : null
-  return {
-    // Homepage uses its full SEO title without the site-name suffix.
-    title: { absolute: page.meta?.title || page.title },
-    description: page.meta?.description || undefined,
-    alternates: { canonical: '/' },
-    openGraph: image ? { images: [image] } : undefined,
-  }
+  const [page, { settings }] = await Promise.all([getPageBySlug('home'), getGlobals()])
+  return page ? buildPageMetadata(page, settings) : {}
 }
 
 export default async function HomePage() {
-  const page = await getPageBySlug('home')
+  const [page, { settings }] = await Promise.all([getPageBySlug('home'), getGlobals()])
   if (!page) notFound()
-  return <Blocks blocks={page.layout} />
+  return (
+    <>
+      <JsonLd graph={pageSchema(page, pageDescription(page, settings))} />
+      <Blocks blocks={page.layout} business={settings.business} />
+    </>
+  )
 }

@@ -150,6 +150,7 @@ export interface Page {
         | TestimonialsBlock
         | ContactBlock
         | QuoteBlock
+        | CTABlock
         | FAQBlock
         | ContentBlock
       )[]
@@ -171,6 +172,10 @@ export interface Page {
  * via the `definition` "HeroBlock".
  */
 export interface HeroBlock {
+  /**
+   * Small label above the heading.
+   */
+  eyebrow?: string | null
   heading: string
   text?: string | null
   button?: {
@@ -180,10 +185,33 @@ export interface HeroBlock {
      */
     url?: string | null
   }
+  secondaryButton?: {
+    label?: string | null
+    /**
+     * e.g. /contact-us, #contact or https://…
+     */
+    url?: string | null
+  }
   /**
-   * Optional. Shown behind the heading with a dark overlay.
+   * With an image the hero is a large two-column layout (homepage); without, a compact page banner.
    */
-  backgroundImage?: (number | null) | Media
+  image?: (number | null) | Media
+  /**
+   * Short trust points shown under the buttons.
+   */
+  highlights?:
+    | {
+        text: string
+        id?: string | null
+      }[]
+    | null
+  /**
+   * Optional testimonial card shown over the image.
+   */
+  quote?: {
+    text?: string | null
+    author?: string | null
+  }
   id?: string | null
   blockName?: string | null
   blockType: 'hero'
@@ -302,6 +330,15 @@ export interface MediaContentBlock {
     }
     [k: string]: unknown
   } | null
+  /**
+   * Optional checklist under the text.
+   */
+  points?:
+    | {
+        text: string
+        id?: string | null
+      }[]
+    | null
   button?: {
     label?: string | null
     /**
@@ -400,9 +437,36 @@ export interface QuoteBlock {
   heading?: string | null
   quote: string
   author?: string | null
+  /**
+   * e.g. Registered Manager
+   */
+  role?: string | null
+  image?: (number | null) | Media
   id?: string | null
   blockName?: string | null
   blockType: 'quote'
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CTABlock".
+ */
+export interface CTABlock {
+  heading: string
+  text?: string | null
+  button?: {
+    label?: string | null
+    /**
+     * e.g. /contact-us, #contact or https://…
+     */
+    url?: string | null
+  }
+  /**
+   * Show the phone number from Site settings next to the button.
+   */
+  showPhone?: boolean | null
+  id?: string | null
+  blockName?: string | null
+  blockType: 'cta'
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -601,6 +665,7 @@ export interface PagesSelect<T extends boolean = true> {
         testimonials?: T | TestimonialsBlockSelect<T>
         contact?: T | ContactBlockSelect<T>
         quote?: T | QuoteBlockSelect<T>
+        cta?: T | CTABlockSelect<T>
         faq?: T | FAQBlockSelect<T>
         content?: T | ContentBlockSelect<T>
       }
@@ -620,6 +685,7 @@ export interface PagesSelect<T extends boolean = true> {
  * via the `definition` "HeroBlock_select".
  */
 export interface HeroBlockSelect<T extends boolean = true> {
+  eyebrow?: T
   heading?: T
   text?: T
   button?:
@@ -628,7 +694,25 @@ export interface HeroBlockSelect<T extends boolean = true> {
         label?: T
         url?: T
       }
-  backgroundImage?: T
+  secondaryButton?:
+    | T
+    | {
+        label?: T
+        url?: T
+      }
+  image?: T
+  highlights?:
+    | T
+    | {
+        text?: T
+        id?: T
+      }
+  quote?:
+    | T
+    | {
+        text?: T
+        author?: T
+      }
   id?: T
   blockName?: T
 }
@@ -658,6 +742,12 @@ export interface MediaContentBlockSelect<T extends boolean = true> {
   eyebrow?: T
   heading?: T
   content?: T
+  points?:
+    | T
+    | {
+        text?: T
+        id?: T
+      }
   button?:
     | T
     | {
@@ -724,6 +814,25 @@ export interface QuoteBlockSelect<T extends boolean = true> {
   heading?: T
   quote?: T
   author?: T
+  role?: T
+  image?: T
+  id?: T
+  blockName?: T
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CTABlock_select".
+ */
+export interface CTABlockSelect<T extends boolean = true> {
+  heading?: T
+  text?: T
+  button?:
+    | T
+    | {
+        label?: T
+        url?: T
+      }
+  showPhone?: T
   id?: T
   blockName?: T
 }
@@ -877,9 +986,14 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  */
 export interface Header {
   id: number
+  /**
+   * Optional. Without one, the built-in Eldercroft wordmark is used.
+   */
   logo?: (number | null) | Media
-  phone?: string | null
-  address?: string | null
+  /**
+   * Optional short message in the top bar (phone/address come from Site settings).
+   */
+  announcement?: string | null
   navItems?:
     | {
         label: string
@@ -901,6 +1015,10 @@ export interface Header {
 export interface Footer {
   id: number
   /**
+   * Short paragraph under the logo.
+   */
+  about?: string | null
+  /**
    * Use {year} for the current year.
    */
   copyright?: string | null
@@ -921,15 +1039,49 @@ export interface Footer {
 export interface SiteSetting {
   id: number
   siteName?: string | null
+  /**
+   * Used for pages without their own SEO description.
+   */
   defaultDescription?: string | null
+  /**
+   * Shown when pages are shared on social media. If empty, a branded image is generated.
+   */
+  defaultImage?: (number | null) | Media
   favicon?: (number | null) | Media
   /**
-   * Where new contact-form enquiries are emailed (needs an email adapter configured). Enquiries are always saved under "Enquiries".
+   * Where new contact-form enquiries are emailed (needs RESEND_API_KEY). Enquiries are always saved under "Enquiries".
    */
   notificationEmail?: string | null
+  business?: {
+    /**
+     * Registered company name, if different.
+     */
+    legalName?: string | null
+    phone?: string | null
+    email?: string | null
+    streetAddress?: string | null
+    locality?: string | null
+    region?: string | null
+    postcode?: string | null
+    latitude?: number | null
+    longitude?: number | null
+    cqcUrl?: string | null
+    /**
+     * Towns/counties you take residents from.
+     */
+    areaServed?: string[] | null
+    /**
+     * Visiting hours, e.g. "Mo-Su 10:00-19:00" (schema.org format).
+     */
+    openingHours?: string | null
+  }
   analytics?: {
     gtmId?: string | null
     gtagIds?: string[] | null
+    /**
+     * Google Search Console verification code (content="…" value).
+     */
+    googleSiteVerification?: string | null
   }
   updatedAt?: string | null
   createdAt?: string | null
@@ -940,8 +1092,7 @@ export interface SiteSetting {
  */
 export interface HeaderSelect<T extends boolean = true> {
   logo?: T
-  phone?: T
-  address?: T
+  announcement?: T
   navItems?:
     | T
     | {
@@ -964,6 +1115,7 @@ export interface HeaderSelect<T extends boolean = true> {
  * via the `definition` "footer_select".
  */
 export interface FooterSelect<T extends boolean = true> {
+  about?: T
   copyright?: T
   socials?:
     | T
@@ -983,13 +1135,31 @@ export interface FooterSelect<T extends boolean = true> {
 export interface SiteSettingsSelect<T extends boolean = true> {
   siteName?: T
   defaultDescription?: T
+  defaultImage?: T
   favicon?: T
   notificationEmail?: T
+  business?:
+    | T
+    | {
+        legalName?: T
+        phone?: T
+        email?: T
+        streetAddress?: T
+        locality?: T
+        region?: T
+        postcode?: T
+        latitude?: T
+        longitude?: T
+        cqcUrl?: T
+        areaServed?: T
+        openingHours?: T
+      }
   analytics?:
     | T
     | {
         gtmId?: T
         gtagIds?: T
+        googleSiteVerification?: T
       }
   updatedAt?: T
   createdAt?: T

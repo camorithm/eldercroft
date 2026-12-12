@@ -4,8 +4,7 @@
  *
  *   pnpm seed
  *
- * Images: put files in src/seed/images/ with the names below, or the script will
- * try to download them from the old WordPress site. Missing images are skipped.
+ * Images are read from src/seed/images/.
  */
 import fs from 'fs/promises'
 import path from 'path'
@@ -15,21 +14,29 @@ import config from '../payload.config'
 import { paragraph, paras, richText } from './lexical'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
-const WP = 'https://eldercroft.co.uk/wp-content/uploads'
 
+/**
+ * Placeholder photography: CC0 images from StockSnap (see src/seed/images/CREDITS.md).
+ * They are illustrative only — replace them with real photos of Eldercroft in the admin.
+ */
 const images = {
-  logo: { file: 'eldercroft.png', url: `${WP}/2023/03/eldercroft.png`, alt: 'Eldercroft' },
-  icon: { file: 'icon.png', url: `${WP}/2023/03/icon.png`, alt: 'Eldercroft icon' },
-  care: {
-    file: 'high-quality-care.png',
-    url: `${WP}/2023/06/2.png`,
-    alt: 'Carer supporting a resident at Eldercroft',
+  hero: {
+    file: 'hero-carer-holding-hands.jpg',
+    alt: 'A carer kneeling to hold hands with a smiling older woman',
   },
-  dementia: {
-    file: 'dementia-care.png',
-    url: `${WP}/2025/03/image-1-1.png`,
-    alt: 'Resident enjoying an activity at Eldercroft',
+  smiling: {
+    file: 'resident-smiling-with-carer.jpg',
+    alt: 'An older woman smiling while talking with a carer',
   },
+  activity: {
+    file: 'activity-hands.jpg',
+    alt: 'An older person enjoying a hands-on activity with support',
+  },
+  garden: {
+    file: 'garden-seating.jpg',
+    alt: 'White garden chairs on a sunny lawn surrounded by hedges',
+  },
+  embrace: { file: 'warm-embrace.jpg', alt: 'An older woman sharing a warm embrace' },
 } as const
 
 async function loadImage(payload: Payload, key: keyof typeof images): Promise<number | null> {
@@ -40,26 +47,17 @@ async function loadImage(payload: Payload, key: keyof typeof images): Promise<nu
     limit: 1,
   })
   if (existing.docs[0]) return existing.docs[0].id
-
-  let data: Buffer | null = null
+  let data: Buffer
   try {
     data = await fs.readFile(path.join(dirname, 'images', img.file))
   } catch {
-    try {
-      const res = await fetch(img.url)
-      if (res.ok) data = Buffer.from(await res.arrayBuffer())
-    } catch {
-      /* fall through */
-    }
-  }
-  if (!data) {
-    payload.logger.warn(`Image "${img.file}" not found locally or at ${img.url} — skipped.`)
+    payload.logger.warn(`Image "${img.file}" not found in src/seed/images — skipped.`)
     return null
   }
   const doc = await payload.create({
     collection: 'media',
     data: { alt: img.alt },
-    file: { data, mimetype: 'image/png', name: img.file, size: data.length },
+    file: { data, mimetype: 'image/jpeg', name: img.file, size: data.length },
   })
   return doc.id
 }
@@ -93,29 +91,34 @@ async function upsertPage(
 async function seed() {
   const payload = await getPayload({ config })
 
-  const logo = await loadImage(payload, 'logo')
-  const icon = await loadImage(payload, 'icon')
-  const careImg = await loadImage(payload, 'care')
-  const dementiaImg = await loadImage(payload, 'dementia')
+  const img = {
+    hero: await loadImage(payload, 'hero'),
+    smiling: await loadImage(payload, 'smiling'),
+    activity: await loadImage(payload, 'activity'),
+    garden: await loadImage(payload, 'garden'),
+    embrace: await loadImage(payload, 'embrace'),
+  }
+
+  const mainPhone = '01702 354744'
 
   await payload.updateGlobal({
     slug: 'header',
     data: {
-      logo,
-      phone: '01702354744',
-      address: '70 Canewdon Rd',
+      announcement: 'Specialist residential & dementia care in Westcliff-on-Sea',
       navItems: [
         { label: 'Amenities', url: '/amenities' },
         { label: 'Why choose Eldercroft?', url: '/why-choose-eldercroft' },
         { label: 'About us', url: '/about-us' },
       ],
-      cta: { label: 'Contact us', url: '/contact-us' },
+      cta: { label: 'Arrange a visit', url: '/contact-us' },
     },
   })
 
   await payload.updateGlobal({
     slug: 'footer',
     data: {
+      about:
+        'Eldercroft is a specialist dementia care home in Westcliff-on-Sea, welcoming residents from across Essex and London.',
       copyright: '© Eldercroft {year}. All Rights Reserved.',
       socials: [{ platform: 'linkedin', url: 'https://www.linkedin.com/company/eldercroft/' }],
     },
@@ -126,8 +129,15 @@ async function seed() {
     data: {
       siteName: 'Eldercroft',
       defaultDescription:
-        'Essex dementia care home, located in Westcliff on Sea – welcoming residents from across Essex and London.',
-      favicon: icon,
+        'Eldercroft is a specialist dementia care home in Westcliff-on-Sea, Essex, offering residential, dementia and personal care to residents from across Essex and London.',
+      business: {
+        phone: mainPhone,
+        streetAddress: '70 Canewdon Road',
+        locality: 'Westcliff-on-Sea',
+        region: 'Essex',
+        cqcUrl: 'https://www.cqc.org.uk/provider/1-3278433308',
+        areaServed: ['Westcliff-on-Sea', 'Essex', 'London'],
+      },
       analytics: {
         gtmId: 'GTM-PM2CNMR',
         gtagIds: ['GT-P85JLQP', 'AW-11183424365'],
@@ -137,14 +147,55 @@ async function seed() {
 
   const contactBlock = {
     blockType: 'contact',
-    heading: 'Get in contact with the Eldercroft team',
+    heading: 'Get in contact with the *Eldercroft team*',
     content: paras(
       'Contact the Eldercroft team today, we strive to return all emails within the same day.',
     ),
-    phone: '07599592725',
-    submitLabel: 'Send',
+    phone: '07599 592725',
+    submitLabel: 'Send message',
     successMessage: 'Thank you for your message — the Eldercroft team will be in touch shortly.',
   }
+
+  const faqs = [
+    {
+      question: 'Where is Eldercroft?',
+      answer: paras(
+        'Eldercroft is at 70 Canewdon Road in Westcliff-on-Sea, Essex. We welcome residents from across Essex and London.',
+      ),
+    },
+    {
+      question: 'What types of care do you provide?',
+      answer: paras(
+        'We provide residential care, specialist dementia care and personal care. We also offer residential support for adults with mental health conditions and learning difficulties.',
+      ),
+    },
+    {
+      question: 'Do you care for people at different stages of dementia?',
+      answer: paras(
+        'Yes. Our residential care services are suitable for people with differing levels of dementia, and each resident receives a tailored care approach.',
+      ),
+    },
+    {
+      question: 'Do you accept privately funded and publicly funded residents?',
+      answer: paras('Yes — we offer our services to private clients and public residents.'),
+    },
+    {
+      question: 'Is Eldercroft regulated?',
+      answer: richText(
+        paragraph(
+          'Yes. Eldercroft is registered with and inspected by the Care Quality Commission. You can ',
+          { link: 'https://www.cqc.org.uk/provider/1-3278433308', text: 'read our CQC report' },
+          ' online.',
+        ),
+      ),
+    },
+    {
+      question: 'How can I arrange a visit or ask a question?',
+      answer: paras(
+        `Call us on ${mainPhone} or send a message using the contact form — we strive to return all emails within the same day.`,
+      ),
+    },
+  ]
 
   await upsertPage(
     payload,
@@ -154,18 +205,30 @@ async function seed() {
       meta: {
         title: 'Eldercroft – Specialist Dementia Care Home In Essex',
         description:
-          'Essex dementia care home, located in Westcliff on Sea – welcoming residents from across Essex and London.',
+          'Eldercroft is a specialist dementia care home in Westcliff-on-Sea, Essex. Compassionate residential, dementia and personal care for residents from across Essex and London.',
       },
       layout: [
         {
           blockType: 'hero',
-          heading: 'Specialist dementia care home in Essex',
+          eyebrow: 'Westcliff-on-Sea · Essex',
+          heading: 'Specialist dementia care home *in Essex*',
           text: 'Essex dementia care home, located in Westcliff on Sea – welcoming residents from across Essex and London.',
-          button: { label: 'Contact us', url: '#contact' },
+          button: { label: 'Arrange a visit', url: '#contact' },
+          secondaryButton: { label: `Call ${mainPhone}`, url: 'tel:01702354744' },
+          image: img.hero,
+          highlights: [
+            { text: 'Registered with the CQC' },
+            { text: 'Residents from Essex & London' },
+            { text: 'Private & publicly funded' },
+          ],
+          quote: {
+            text: "We're really happy and we recommend the home to others too.",
+            author: "Resident's family",
+          },
         },
         {
           blockType: 'intro',
-          heading: 'Welcome to Eldercroft care home',
+          heading: 'Welcome to Eldercroft *care home*',
           content: richText(
             paragraph(
               { text: 'Eldercroft', bold: true },
@@ -185,7 +248,7 @@ async function seed() {
             },
             {
               icon: 'location',
-              title: 'Servicing Essex',
+              title: 'Serving Essex',
               description: 'Located in Westcliff, Eldercroft takes on residents from around Essex.',
             },
             {
@@ -198,41 +261,45 @@ async function seed() {
         {
           blockType: 'mediaContent',
           eyebrow: 'Unrivalled care',
-          heading: 'High quality care',
+          heading: 'High quality care, *with dignity*',
           content: paras(
             'At Eldercroft we put the care of our residents first. You can rest assured that your loved one is in safe hands in our care home.',
             'The Eldercroft team work hard to ensure that each and every resident has everything they need in order to feel comfortable and dignified.',
-            'Our residential care services are suitable for people with differing levels of dementia.',
           ),
-          button: { label: 'Find out more', url: '/why-choose-eldercroft' },
-          image: careImg,
+          points: [
+            { text: 'A tailored care approach for every resident' },
+            { text: 'Suitable for people with differing levels of dementia' },
+            { text: 'Compassionate, experienced carers' },
+          ],
+          button: { label: 'Why choose Eldercroft', url: '/why-choose-eldercroft' },
+          image: img.smiling,
           imagePosition: 'right',
         },
         {
           blockType: 'mediaContent',
           eyebrow: 'Not just dementia care',
-          heading: 'Dementia care home',
+          heading: 'A stable, *enriching* home',
           content: paras(
             'At Eldercroft, we provide comprehensive residential support for adults with mental health conditions and learning difficulties.',
             'Our experienced team of professionals is committed to creating a stable, structured, and enriching environment.',
           ),
-          button: { label: 'Find out more', url: '/about-us' },
-          image: dementiaImg,
+          button: { label: 'About us', url: '/about-us' },
+          image: img.activity,
           imagePosition: 'left',
         },
         {
           blockType: 'services',
-          heading: 'Residential dementia home services',
+          heading: 'Residential dementia *home services*',
           text: 'We offer our services to private clients and public residents.',
           cards: [
             {
-              icon: 'star',
+              icon: 'home',
               title: 'Residential care',
               description:
                 'Our care home offers companionship, comfort and home-from-home living to residents.',
             },
             {
-              icon: 'location',
+              icon: 'heart',
               title: 'Dementia care',
               description:
                 'For those experiencing differing levels of memory-loss, we offer specialist dementia care.',
@@ -247,27 +314,28 @@ async function seed() {
         },
         {
           blockType: 'mediaContent',
-          eyebrow: 'Unrivalled care',
-          heading: 'Dementia care in Westcliff, Essex',
+          eyebrow: 'Our location',
+          heading: 'Dementia care in *Westcliff, Essex*',
           content: paras(
             'Eldercroft is located in Westcliff, and services residents from all across Essex.',
             'We understand that dementia changes lives, not only for the person with it, but also their family and loved ones. In our home, the primary focus is enabling independence for our residents and delivering a high quality of support.',
           ),
-          image: careImg,
+          button: { label: 'Get in touch', url: '/contact-us' },
+          image: img.garden,
           imagePosition: 'right',
         },
         {
           blockType: 'testimonials',
-          heading: 'What people say about Eldercroft',
+          heading: 'What people say *about Eldercroft*',
           items: [
             {
               quote:
                 "The atmosphere is good and don't have to raise any concern. But if there was any concern, I would speak to the managers",
-              author: 'Residents family',
+              author: "Resident's family",
             },
             {
               quote: "We're really happy and we recommend the home to others too",
-              author: 'Residents family',
+              author: "Resident's family",
             },
             {
               quote:
@@ -276,14 +344,24 @@ async function seed() {
             },
           ],
         },
-        contactBlock,
         {
           blockType: 'quote',
           heading: 'A message from the manager',
           quote:
             'The outstanding continuity of care and support given by staff ensures the protection and observance of the rights and dignity of all service users.\n\nAll staff are supported by management every day, ensuring the best possible dementia care service.',
           author: 'Shenda Whitelock',
+          role: 'Manager, Eldercroft',
+          image: img.embrace,
         },
+        {
+          blockType: 'cta',
+          heading: 'Come and see Eldercroft *for yourself*',
+          text: "We'd be glad to show you around and answer any questions about care for your loved one.",
+          button: { label: 'Arrange a visit', url: '/contact-us' },
+          showPhone: true,
+        },
+        { blockType: 'faq', heading: 'Frequently asked *questions*', items: faqs },
+        contactBlock,
       ],
     },
     'published',
@@ -295,15 +373,16 @@ async function seed() {
       title: 'Contact us',
       slug: 'contact-us',
       meta: {
-        title: 'Contact us – Eldercroft',
+        title: 'Contact Eldercroft – Dementia Care Home in Westcliff-on-Sea',
         description:
-          'Contact the Eldercroft team in Westcliff-on-Sea. We strive to return all emails within the same day.',
+          'Contact the Eldercroft team at 70 Canewdon Road, Westcliff-on-Sea. Call 01702 354744 — we strive to return all emails within the same day.',
       },
       layout: [
         {
           blockType: 'hero',
-          heading: 'Contact us',
-          text: '70 Canewdon Rd, Westcliff-on-Sea · 01702354744',
+          eyebrow: 'Contact us',
+          heading: "We'd love to *hear from you*",
+          text: 'Whether you are exploring care for a loved one or would like to arrange a visit, the Eldercroft team is here to help.',
         },
         contactBlock,
       ],

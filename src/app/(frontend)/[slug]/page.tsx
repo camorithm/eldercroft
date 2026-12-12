@@ -1,7 +1,11 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { Blocks } from '@/components/blocks'
-import { getPageBySlug } from '@/lib/data'
+import { JsonLd } from '@/components/JsonLd'
+import { getGlobals, getPageBySlug } from '@/lib/data'
+import { buildPageMetadata, pageDescription } from '@/lib/metadata'
+import { pageSchema } from '@/lib/schema'
 
 export const revalidate = 300
 
@@ -14,21 +18,29 @@ type Props = { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
-  const page = await getPageBySlug(slug)
-  if (!page) return {}
-  const image = page.meta?.image && typeof page.meta.image === 'object' ? page.meta.image.url : null
-  return {
-    title: page.meta?.title ? { absolute: page.meta.title } : page.title,
-    description: page.meta?.description || undefined,
-    alternates: { canonical: `/${slug}` },
-    openGraph: image ? { images: [image] } : undefined,
-  }
+  const [page, { settings }] = await Promise.all([getPageBySlug(slug), getGlobals()])
+  return page ? buildPageMetadata(page, settings) : {}
 }
 
 export default async function Page({ params }: Props) {
   const { slug } = await params
   if (slug === 'home') permanentRedirect('/')
-  const page = await getPageBySlug(slug)
+  const [page, { settings }] = await Promise.all([getPageBySlug(slug), getGlobals()])
   if (!page) notFound()
-  return <Blocks blocks={page.layout} />
+  return (
+    <>
+      <JsonLd graph={pageSchema(page, pageDescription(page, settings))} />
+      <nav aria-label="Breadcrumb" className="breadcrumb">
+        <div className="container">
+          <ol>
+            <li>
+              <Link href="/">Home</Link>
+            </li>
+            <li aria-current="page">{page.title}</li>
+          </ol>
+        </div>
+      </nav>
+      <Blocks blocks={page.layout} business={settings.business} />
+    </>
+  )
 }

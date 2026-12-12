@@ -16,6 +16,18 @@ export const getPageBySlug = cache(async (slug: string) => {
   return docs[0] ?? null
 })
 
+export const getPublishedPages = cache(async () => {
+  const payload = await getPayloadClient()
+  const { docs } = await payload.find({
+    collection: 'pages',
+    limit: 500,
+    depth: 0,
+    overrideAccess: false,
+    select: { slug: true, updatedAt: true },
+  })
+  return docs
+})
+
 export const getGlobals = cache(async () => {
   const payload = await getPayloadClient()
   const [header, footer, settings] = await Promise.all([
